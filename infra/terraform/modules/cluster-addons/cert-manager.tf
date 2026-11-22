@@ -40,7 +40,7 @@ locals {
 
 resource "helm_release" "cert_manager" {
   name       = "cert-manager"
-  repository = "https://charts.jetstack.io"
+  repository = "oci://quay.io/jetstack/charts"
   chart      = "cert-manager"
   version    = var.cert_manager_chart_version
 
