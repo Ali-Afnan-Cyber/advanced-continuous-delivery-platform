@@ -12,6 +12,14 @@ metadata:
   {{- end }}
 spec:
   ingressClassName: {{ .Values.ingress.className }}
+  # One entry per host. Each secretName is the Secret that certificate.yaml fills.
+  tls:
+  {{- range $key, $host := .Values.ingress.hosts }}
+  {{- if $host }}
+    - hosts: [{{ $host | quote }}]
+      secretName: {{ include "saleor.tlsSecret" $key }}
+  {{- end }}
+  {{- end }}
   rules:
     - host: {{ .Values.ingress.hosts.api | quote }}
       http:

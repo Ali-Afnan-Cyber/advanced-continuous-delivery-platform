@@ -11,3 +11,13 @@ It stops helm early if a setting that must stay safe in the cluster is changed.
 {{- if not .Values.api.env.ALLOWED_HOSTS }}
 {{- fail "api.env.ALLOWED_HOSTS must not be empty when DEBUG is False" }}
 {{- end }}
+{{- /*
+Every host is served over HTTPS. The dashboard runs in the browser and calls the api from there,
+so an http api URL on an https dashboard is blocked as mixed content.
+*/ -}}
+{{- if not (hasPrefix "https://" (toString .Values.api.env.PUBLIC_URL)) }}
+{{- fail "api.env.PUBLIC_URL must start with https://" }}
+{{- end }}
+{{- if not (hasPrefix "https://" (toString .Values.dashboard.apiUrl)) }}
+{{- fail "dashboard.apiUrl must start with https://" }}
+{{- end }}

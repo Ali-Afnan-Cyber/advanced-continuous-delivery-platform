@@ -1,0 +1,25 @@
+{{- /*
+One Certificate per public host. cert-manager writes the key pair into the Secret named here,
+and the Ingress tls block points at the same Secret (see ingress.yaml).
+A host left empty (storefront until Phase 5) gets no Certificate.
+*/ -}}
+{{- if .Values.ingress.enabled }}
+{{- range $key, $host := .Values.ingress.hosts }}
+{{- if $host }}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ include "saleor.tlsSecret" $key }}
+  labels:
+    {{- include "saleor.labels" (dict "root" $ "component" "ingress") | nindent 4 }}
+spec:
+  secretName: {{ include "saleor.tlsSecret" $key }}
+  dnsNames:
+    - {{ $host | quote }}
+  issuerRef:
+    name: {{ $.Values.ingress.tlsIssuer }}
+    kind: ClusterIssuer
+{{- end }}
+{{- end }}
+{{- end }}

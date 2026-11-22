@@ -67,8 +67,8 @@ api:
   # AWS_STORAGE_BUCKET_NAME is not set: media is local for now.
   env:
     DEBUG: "False"
-    ENABLE_SSL: "False"
-    PUBLIC_URL: "http://api-dev.cdp.test"
+    ENABLE_SSL: "True"
+    PUBLIC_URL: "https://api-dev.cdp.test"
     ALLOWED_CLIENT_HOSTS: "dash-dev.cdp.test,shop-dev.cdp.test,api-dev.cdp.test"
     ALLOWED_HOSTS: "api-dev.cdp.test,localhost,127.0.0.1"
   resources:
@@ -116,12 +116,14 @@ scheduler:
     liveness:  { periodSeconds: 20, failureThreshold: 6,  timeoutSeconds: 10 }
     readiness: { periodSeconds: 20, failureThreshold: 6,  timeoutSeconds: 10 }
 
-# Phase 3 serves plain HTTP on the Traefik "web" entrypoint. Phase 5 adds TLS.
+# HTTPS on the Traefik "websecure" entrypoint. cert-manager issues the certificates.
 ingress:
   enabled: true
   className: traefik
+  # ClusterIssuer from the platform-ca chart (modules/cluster-addons). The names must match.
+  tlsIssuer: acdp-ca
   annotations:
-    traefik.ingress.kubernetes.io/router.entrypoints: web
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
   hosts:
     api: api-dev.cdp.test
     dashboard: dash-dev.cdp.test
@@ -133,7 +135,7 @@ dashboard:
     repository: ghcr.io/saleor/saleor-dashboard
     tag: "3.23.39"
   # The browser calls this URL, so it must be the public api name (Task 5 exposes it).
-  apiUrl: http://api-dev.cdp.test/graphql/
+  apiUrl: https://api-dev.cdp.test/graphql/
   port: 80
   runAsUser: 101
   resources:
