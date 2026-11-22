@@ -1,0 +1,4 @@
+# Names other charts rely on. The saleor chart sets ingress.tlsIssuer to the same issuer name.
+selfSignedIssuer: acdp-selfsigned
+caSecret: acdp-root-ca
+issuer: acdp-ca

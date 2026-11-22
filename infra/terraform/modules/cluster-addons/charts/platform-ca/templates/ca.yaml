@@ -1,0 +1,37 @@
+# Step 1: a self-signed issuer. Its only job is to sign the root CA certificate below.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: {{ .Values.selfSignedIssuer }}
+spec:
+  selfSigned: {}
+---
+# Step 2: the root CA certificate. isCA lets it sign other certificates.
+# It lives in the release namespace (cert-manager), because a ClusterIssuer reads its CA secret from there.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ .Values.caSecret }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  isCA: true
+  commonName: ACDP Local Root CA
+  secretName: {{ .Values.caSecret }}
+  # Ten years. The default 90 days would force a new trust import in Windows every quarter.
+  duration: 87600h
+  renewBefore: 720h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: {{ .Values.selfSignedIssuer }}
+    kind: ClusterIssuer
+---
+# Step 3: the issuer every other Certificate in the lab uses. It signs with the root CA secret.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: {{ .Values.issuer }}
+spec:
+  ca:
+    secretName: {{ .Values.caSecret }}

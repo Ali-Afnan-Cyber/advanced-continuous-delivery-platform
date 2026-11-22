@@ -1,0 +1,5 @@
+apiVersion: v2
+name: platform-ca
+description: Local certificate authority for the ACDP lab. Self-signed root plus a CA ClusterIssuer.
+type: application
+version: 0.1.0
