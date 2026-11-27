@@ -6,3 +6,10 @@ Bash and Python helpers.
 - `tf-state-bootstrap.sh` creates the `acdp-tfstate` bucket in Floci. Safe to re-run.
 - `tf-state-backup.sh` copies the Terraform state to `~/acdp-state-backups/terraform/` (outside the repo, mode 600). Run it before risky Terraform changes.
 - `pg-dump.sh` dumps the Saleor database into the Floci bucket `acdp-backups` (key `postgres/<namespace>/saleor-<UTC time>.dump`). Custom format, restore with `pg_restore`. Phase 11 adds the daily job and retention.
+- `sealing-key-backup.sh` copies the Sealed Secrets private keys to `~/acdp-state-backups/sealing-keys/` (outside the repo, folder 700, file 600). Run it after install and after every key renewal (every 30 days). Also copy the file off the VM by hand.
+- `seal-secret.sh <namespace> <secret> <out-file>` turns a live Secret into a SealedSecret file for Git.
+
+Restore the keys (Phase 11 proves this): apply the key file, then restart the controller.
+
+    kubectl apply -f sealing-keys-<time>.json
+    kubectl -n sealed-secrets delete pod -l app.kubernetes.io/name=sealed-secrets
