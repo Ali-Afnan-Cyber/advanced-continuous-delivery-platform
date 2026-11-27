@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Installs Docker (for Floci only), Terraform and AWS CLI v2 on the VM.
+# Installs Docker (for Floci only), Terraform, AWS CLI v2 and kubeseal on the VM.
 # Safe to re-run: each step is skipped when the tool is already there.
 set -euo pipefail
 
 TERRAFORM_VERSION="1.16.6"
+KUBESEAL_VERSION="0.40.0"
 
 log() { echo "[install-tools] $*"; }
 tmp=$(mktemp -d)
@@ -49,7 +50,24 @@ install_awscli() {
   log "aws cli installed: $(aws --version 2>&1)"
 }
 
+# kubeseal seals secrets with the controller's public key. The release ships a checksum file.
+install_kubeseal() {
+  if kubeseal --version 2>/dev/null | grep -q "${KUBESEAL_VERSION}"; then
+    log "kubeseal already at ${KUBESEAL_VERSION}"
+    return
+  fi
+  local tgz="kubeseal-${KUBESEAL_VERSION}-linux-amd64.tar.gz"
+  local base="https://github.com/bitnami/sealed-secrets/releases/download/v${KUBESEAL_VERSION}"
+  curl -fsSL -o "$tmp/$tgz" "$base/$tgz"
+  curl -fsSL -o "$tmp/checksums.txt" "$base/sealed-secrets_${KUBESEAL_VERSION}_checksums.txt"
+  (cd "$tmp" && grep " ${tgz}\$" checksums.txt | sha256sum -c -)
+  tar -xzf "$tmp/$tgz" -C "$tmp" kubeseal
+  sudo install -m 755 "$tmp/kubeseal" /usr/local/bin/kubeseal
+  log "kubeseal installed: $(kubeseal --version)"
+}
+
 install_docker
 install_terraform
 install_awscli
+install_kubeseal
 log "done. If docker was just installed, run: newgrp docker"
