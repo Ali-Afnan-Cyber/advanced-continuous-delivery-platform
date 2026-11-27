@@ -127,14 +127,14 @@ ingress:
   hosts:
     api: api-dev.cdp.test
     dashboard: dash-dev.cdp.test
-    storefront: ""   # Phase 9, not rendered yet
+    storefront: ""   # Phase 5, not rendered yet
 
 dashboard:
   replicaCount: 1
   image:
     repository: ghcr.io/saleor/saleor-dashboard
     tag: "3.23.39"
-  # The browser calls this URL, so it must be the public api name (Task 5 exposes it).
+  # The browser calls this URL, so it must be the public api name (the Ingress exposes it).
   apiUrl: https://api-dev.cdp.test/graphql/
   port: 80
   runAsUser: 101

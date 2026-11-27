@@ -1,4 +1,4 @@
-# Bucket for database backups (used in Phase 14).
+# Bucket for database backups (used in Phase 11).
 resource "aws_s3_bucket" "backups" {
   bucket = "${var.name_prefix}-backups"
 }

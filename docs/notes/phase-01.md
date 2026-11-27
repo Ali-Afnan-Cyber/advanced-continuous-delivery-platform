@@ -10,7 +10,7 @@ SECRET_KEY and the RSA key come from Kubernetes Secrets through `secretKeyRef`.
 Traefik, which K3s ships, is the ingress. It reads one Ingress object and sends
 `api-dev.cdp.test` to the api Service and `dash-dev.cdp.test` to the dashboard
 Service. It matches on the Host header, so an unknown host gets a 404. Phase 1
-is plain HTTP. TLS comes in Phase 5. On my Windows PC the hosts file maps both
+is plain HTTP. Phase 3 adds TLS. On my Windows PC the hosts file maps both
 names to the VM IP.
 
 With DEBUG=False, Saleor is strict. `ALLOWED_HOSTS` must list the api host, or
@@ -39,4 +39,4 @@ processes can never run together.
 ## Known gaps
 
 - Product images are missing. Media is an emptyDir per pod, so it is not shared.
-- Helm on the VM is v3.22.1, TECHNICAL.md pins v4.3.0. Not upgraded mid-phase.
+- Helm on the VM is v3.22.1. TECHNICAL.md now records v3.22.1 and why.

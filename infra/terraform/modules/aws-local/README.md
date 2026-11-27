@@ -4,7 +4,7 @@ The AWS side of the platform, built in Floci. Three resources:
 
 | Resource | Name | Use |
 |----------|------|-----|
-| S3 bucket | `acdp-backups` | database backups (Phase 14) |
+| S3 bucket | `acdp-backups` | database backups (Phase 11) |
 | SSM parameter | `/acdp/local/emulator` | plain value, proves SSM works |
 | KMS key | description only | proves KMS works |
 
