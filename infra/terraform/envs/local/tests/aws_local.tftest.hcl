@@ -1,4 +1,6 @@
 mock_provider "aws" {}
+mock_provider "kubernetes" {}
+mock_provider "helm" {}
 
 run "names_follow_the_prefix" {
   command = plan

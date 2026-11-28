@@ -1,0 +1,59 @@
+name: infra-checks
+
+on:
+  push:
+  pull_request:
+
+# Read-only token. No secrets are used, and pull_request (not pull_request_target) gives forks none.
+permissions:
+  contents: read
+
+concurrency:
+  group: infra-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      # v6.1.0. Full history so gitleaks can scan every commit.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Same versions and checksums as the VM.
+      - name: Install tools
+        run: bash infra/vm/install-tools.sh ci
+
+      - name: Terraform fmt
+        run: terraform fmt -check -recursive infra/terraform
+
+      - name: Terraform init and validate
+        run: |
+          terraform -chdir=infra/terraform/envs/local init -backend=false -input=false
+          terraform -chdir=infra/terraform/envs/local validate
+
+      - name: Terraform mock test
+        run: terraform -chdir=infra/terraform/envs/local test
+
+      - name: tflint
+        run: tflint --recursive --chdir infra/terraform
+
+      - name: Helm lint
+        run: helm lint charts/saleor
+
+      # Certificate is a cert-manager kind with no built-in schema, so missing schemas are skipped.
+      - name: kubeconform
+        run: |
+          helm template saleor charts/saleor -n saleor-dev \
+            | kubeconform -strict -summary -ignore-missing-schemas -kubernetes-version 1.37.1
+
+      - name: kube-linter
+        run: kube-linter lint charts/saleor
+
+      - name: gitleaks
+        run: |
+          gitleaks git . --redact --no-banner
+          gitleaks dir . --redact --no-banner
