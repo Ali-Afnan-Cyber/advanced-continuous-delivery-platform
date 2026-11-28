@@ -51,7 +51,7 @@ jobs:
             | kubeconform -strict -summary -ignore-missing-schemas -kubernetes-version 1.37.1
 
       - name: kube-linter
-        run: kube-linter lint charts/saleor
+        run: kube-linter lint charts/saleor --config .kube-linter.yaml
 
       - name: gitleaks
         run: |

@@ -1,0 +1,12 @@
+# Every excluded check has a written reason. Real findings are fixed in the chart, not listed here.
+checks:
+  exclude:
+    # Single node K3s on one VM. A second or third replica cannot spread or add availability.
+    - "minimum-three-replicas"
+    - "no-anti-affinity"
+    # Saleor reads its configuration only from environment variables.
+    # Secret values come from secretKeyRef, never from literals in the chart.
+    - "read-secret-from-env-var"
+    # saleor-dashboard sets net.ipv4.ip_unprivileged_port_start=80 so non-root nginx can bind port 80.
+    # This is a Kubernetes-safe namespaced sysctl.
+    - "unsafe-sysctls"

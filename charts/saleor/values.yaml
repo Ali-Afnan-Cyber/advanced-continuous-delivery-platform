@@ -22,7 +22,7 @@ postgres:
     requests: { cpu: 100m, memory: 128Mi }
     limits:   { cpu: 500m, memory: 512Mi }
   probes:
-    startup:   { periodSeconds: 5,  failureThreshold: 36 }
+    startup:   { periodSeconds: 5,  failureThreshold: 36, timeoutSeconds: 10 } 
     liveness:  { periodSeconds: 20, failureThreshold: 6, timeoutSeconds: 5 }
     readiness: { periodSeconds: 10, failureThreshold: 3, timeoutSeconds: 5 }
 
@@ -43,7 +43,7 @@ cache:
     requests: { cpu: 25m, memory: 16Mi }
     limits:   { cpu: 200m, memory: 128Mi }
   probes:
-    startup:   { periodSeconds: 3,  failureThreshold: 20 }
+    startup:   { periodSeconds: 3,  failureThreshold: 20, timeoutSeconds: 5 }
     liveness:  { periodSeconds: 20, failureThreshold: 6, timeoutSeconds: 3 }
     readiness: { periodSeconds: 10, timeoutSeconds: 3 }
 
