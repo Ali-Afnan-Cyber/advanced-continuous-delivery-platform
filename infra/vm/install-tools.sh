@@ -5,6 +5,11 @@ set -euo pipefail
 
 TERRAFORM_VERSION="1.16.6"
 KUBESEAL_VERSION="0.40.0"
+GITLEAKS_VERSION="8.30.1"
+KUBECONFORM_VERSION="0.8.0"
+TFLINT_VERSION="0.64.0"
+KUBE_LINTER_VERSION="0.8.3"
+HADOLINT_VERSION="2.15.1"
 
 log() { echo "[install-tools] $*"; }
 tmp=$(mktemp -d)
@@ -12,6 +17,100 @@ trap 'rm -rf "$tmp"' EXIT
 
 command -v curl >/dev/null && command -v unzip >/dev/null \
   || sudo apt-get install -y curl unzip ca-certificates
+
+# Each release ships a checksum file, except kube-linter, so its hash is pinned here.
+install_gitleaks() {
+  if gitleaks version 2>/dev/null | grep -q "${GITLEAKS_VERSION}"; then
+    log "gitleaks already at ${GITLEAKS_VERSION}"
+    return
+  fi
+  local tgz="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+  local base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+  curl -fsSL -o "$tmp/$tgz" "$base/$tgz"
+  curl -fsSL -o "$tmp/gitleaks.sums" "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+  (cd "$tmp" && grep " ${tgz}\$" gitleaks.sums | sha256sum -c -)
+  tar -xzf "$tmp/$tgz" -C "$tmp" gitleaks
+  sudo install -m 755 "$tmp/gitleaks" /usr/local/bin/gitleaks
+  log "gitleaks installed: $(gitleaks version)"
+}
+
+install_kubeconform() {
+  if kubeconform -v 2>/dev/null | grep -q "v${KUBECONFORM_VERSION}"; then
+    log "kubeconform already at v${KUBECONFORM_VERSION}"
+    return
+  fi
+  local tgz="kubeconform-linux-amd64.tar.gz"
+  local base="https://github.com/yannh/kubeconform/releases/download/v${KUBECONFORM_VERSION}"
+  curl -fsSL -o "$tmp/$tgz" "$base/$tgz"
+  curl -fsSL -o "$tmp/kubeconform.sums" "$base/CHECKSUMS"
+  (cd "$tmp" && grep " ${tgz}\$" kubeconform.sums | sha256sum -c -)
+  tar -xzf "$tmp/$tgz" -C "$tmp" kubeconform
+  sudo install -m 755 "$tmp/kubeconform" /usr/local/bin/kubeconform
+  log "kubeconform installed: $(kubeconform -v)"
+}
+
+install_tflint() {
+  if tflint --version 2>/dev/null | grep -q "${TFLINT_VERSION}"; then
+    log "tflint already at ${TFLINT_VERSION}"
+    return
+  fi
+  local zip="tflint_linux_amd64.zip"
+  local base="https://github.com/terraform-linters/tflint/releases/download/v${TFLINT_VERSION}"
+  curl -fsSL -o "$tmp/$zip" "$base/$zip"
+  curl -fsSL -o "$tmp/tflint.sums" "$base/checksums.txt"
+  (cd "$tmp" && grep " ${zip}\$" tflint.sums | sha256sum -c -)
+  sudo unzip -o "$tmp/$zip" tflint -d /usr/local/bin
+  log "tflint installed: $(tflint --version | head -1)"
+}
+
+install_kube_linter() {
+  if kube-linter version 2>/dev/null | grep -q "${KUBE_LINTER_VERSION}"; then
+    log "kube-linter already at ${KUBE_LINTER_VERSION}"
+    return
+  fi
+  local tgz="kube-linter-linux.tar.gz"
+  curl -fsSL -o "$tmp/$tgz" \
+    "https://github.com/stackrox/kube-linter/releases/download/v${KUBE_LINTER_VERSION}/$tgz"
+  echo "1a6d8419b11971372971fdbc22682b684ebfb7cf1c39591662d1b6ca736c41df  $tmp/$tgz" | sha256sum -c -
+  tar -xzf "$tmp/$tgz" -C "$tmp" kube-linter
+  sudo install -m 755 "$tmp/kube-linter" /usr/local/bin/kube-linter
+  log "kube-linter installed: $(kube-linter version)"
+}
+
+install_hadolint() {
+  if hadolint --version 2>/dev/null | grep -q "${HADOLINT_VERSION}"; then
+    log "hadolint already at ${HADOLINT_VERSION}"
+    return
+  fi
+  local bin="hadolint-linux-x86_64"
+  local base="https://github.com/hadolint/hadolint/releases/download/v${HADOLINT_VERSION}"
+  curl -fsSL -o "$tmp/$bin" "$base/$bin"
+  curl -fsSL -o "$tmp/hadolint.sums" "$base/checksums.sha256"
+  (cd "$tmp" && grep " \*${bin}\$" hadolint.sums | sha256sum -c -)
+  sudo install -m 755 "$tmp/$bin" /usr/local/bin/hadolint
+  log "hadolint installed: $(hadolint --version)"
+}
+
+install_quality() {
+  install_gitleaks
+  install_kubeconform
+  install_tflint
+  install_kube_linter
+  install_hadolint
+}
+
+# CI mode: only what the infra checks workflow needs. No Docker, AWS CLI or kubeseal.
+if [ "${1:-}" = "ci" ]; then
+  install_terraform
+  install_quality
+  exit 0
+fi
+
+# Git runs hooks from scripts/hooks, so the hook is versioned with the repo.
+set_hooks_path() {
+  git -C "$(dirname "$0")/../.." config core.hooksPath scripts/hooks
+  log "git hooks path set to scripts/hooks"
+}
 
 install_docker() {
   if command -v docker >/dev/null && docker compose version >/dev/null 2>&1; then
@@ -70,4 +169,6 @@ install_docker
 install_terraform
 install_awscli
 install_kubeseal
+install_quality
+set_hooks_path
 log "done. If docker was just installed, run: newgrp docker"

@@ -1,0 +1,7 @@
+# Start from the built-in rules, add only what this repo needs.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Sealed Secrets ciphertext is encrypted and safe to commit"
+paths = ['''gitops/envs/.*\.sealedsecret\.yaml''']

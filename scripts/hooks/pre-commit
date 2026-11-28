@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Runs before every commit. A non-zero exit blocks the commit.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+# 1. Secret scan on the staged changes only. --redact keeps the secret out of the terminal.
+gitleaks git --pre-commit --staged --redact --no-banner
+
+# 2. Terraform formatting. Fix with: terraform fmt -recursive infra/terraform
+terraform fmt -check -recursive infra/terraform
