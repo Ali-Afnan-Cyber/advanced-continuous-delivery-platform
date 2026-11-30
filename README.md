@@ -9,7 +9,7 @@ Source-to-production GitOps pipeline for Saleor on single-node K3s. One laptop, 
 | 1 | Saleor running on K3s with Helm | done |
 | 2 | Local AWS emulator and Terraform state | done |
 | 3 | Terraform-managed platform and TLS | done |
-| 4 | Secrets in Git and quality gates | in progress |
+| 4 | Secrets in Git and quality gates | in progress | done |
 | 5 | Application image delivery (GHCR) | not started |
 | 6 | Container supply chain security | not started |
 | 7 | GitOps continuous deployment (Argo CD) | not started |

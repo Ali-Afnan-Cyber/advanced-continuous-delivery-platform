@@ -8,6 +8,7 @@ Bash and Python helpers.
 - `pg-dump.sh` dumps the Saleor database into the Floci bucket `acdp-backups` (key `postgres/<namespace>/saleor-<UTC time>.dump`). Custom format, restore with `pg_restore`. Phase 11 adds the daily job and retention.
 - `sealing-key-backup.sh` copies the Sealed Secrets private keys to `~/acdp-state-backups/sealing-keys/` (outside the repo, folder 700, file 600). Run it after install and after every key renewal (every 30 days). Also copy the file off the VM by hand.
 - `seal-secret.sh <namespace> <secret> <out-file>` turns a live Secret into a SealedSecret file for Git.
+- `hooks/pre-commit` runs before every commit: `gitleaks git --pre-commit --staged` and `terraform fmt -check`. `install-tools.sh` activates it with `core.hooksPath`. Skip it only with `--no-verify`, and only for a deliberate test.
 
 Restore the keys (Phase 11 proves this): apply the key file, then restart the controller.
 
