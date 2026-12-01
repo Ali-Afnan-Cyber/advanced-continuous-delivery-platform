@@ -1,0 +1,9 @@
+# Upstream owns these Dockerfiles. Every ignored rule has a reason.
+ignored:
+  # Pinning apt and apk package versions breaks when the distro mirror rotates a package.
+  # The upstream commit is the pin that matters here.
+  - DL3008
+  - DL3018
+  # Style rules in the upstream Dockerfiles, no security effect.
+  - DL3015
+  - DL3059

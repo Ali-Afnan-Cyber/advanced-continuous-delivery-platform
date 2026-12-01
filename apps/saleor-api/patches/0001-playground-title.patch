@@ -1,0 +1,13 @@
+diff --git a/templates/graphql/playground.html b/templates/graphql/playground.html
+index 5fe4c3b..7a23175 100644
+--- a/templates/graphql/playground.html
++++ b/templates/graphql/playground.html
+@@ -3,7 +3,7 @@
+ <head>
+   <meta charset=utf-8/>
+   <meta name="viewport" content="user-scalable=no, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, minimal-ui">
+-  <title>GraphQL Playground</title>
++  <title>ACDP GraphQL Playground</title>
+   <link rel="shortcut icon" href="https://cdn.jsdelivr.net/npm/graphql-playground-react@1.7.22/build/favicon.png" />
+ 
+   <link

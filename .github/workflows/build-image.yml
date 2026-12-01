@@ -1,0 +1,60 @@
+name: build-image
+
+on:
+  workflow_call:
+    inputs:
+      app:
+        description: Folder under apps/ (saleor-api, saleor-dashboard, saleor-storefront)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    env:
+      APP: ${{ inputs.app }}
+      DOCKER_BUILDKIT: "1"
+    steps:
+      # Same pinned checkout as infra-checks.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+
+      # Same tool versions and checksums as the VM.
+      - name: Install tools
+        run: bash infra/vm/install-tools.sh ci
+
+      - name: Fetch pinned upstream
+        run: bash scripts/fetch-upstream.sh "$APP"
+
+      - name: Apply patches
+        run: bash scripts/apply-patches.sh "$APP"
+
+      - name: Hadolint
+        run: hadolint "build/$APP/Dockerfile"
+
+      # Only our own patches are scanned. Upstream test fixtures hold fake keys that gitleaks flags.
+      - name: Gitleaks on patches
+        run: gitleaks dir "apps/$APP/patches" --redact --no-banner
+
+      - name: Build and push
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${APP}"
+          tag="${GITHUB_SHA::7}"
+          docker build \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+            --tag "${image}:${tag}" \
+            "build/${APP}"
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "${image}:${tag}"
+          echo "pushed $(docker inspect --format '{{index .RepoDigests 0}}' "${image}:${tag}")" | tee -a "$GITHUB_STEP_SUMMARY"
