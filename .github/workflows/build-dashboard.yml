@@ -1,0 +1,27 @@
+name: build-saleor-dashboard
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/saleor-dashboard/**"
+      - "scripts/fetch-upstream.sh"
+      - "scripts/apply-patches.sh"
+      - ".hadolint.yaml"
+      - ".github/workflows/build-image.yml"
+      - ".github/workflows/build-dashboard.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: build-saleor-dashboard
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    uses: ./.github/workflows/build-image.yml
+    with:
+      app: saleor-dashboard
