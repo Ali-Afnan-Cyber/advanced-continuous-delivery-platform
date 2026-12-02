@@ -4,15 +4,16 @@ Helm chart for the ACDP Saleor platform on single-node K3s (namespace `saleor-de
 
 ## Contents
 
-| Component | Template | Phase |
-|-----------|----------|-------|
-| postgres (StatefulSet, headless Service) | `postgres-*.yaml` | 2, moved in 3 |
-| cache / Valkey (Deployment, ClusterIP Service) | `cache-*.yaml` | 2, moved in 3 |
-| api (Deployment) | `api-deployment.yaml` | 3, Task 2 |
-| worker (Deployment) | `worker-deployment.yaml` | 3, Task 3 |
-| scheduler (Deployment, exactly 1 replica) | `scheduler-deployment.yaml` | 3, Task 3 |
-| dashboard | added in Phase 3 tasks | 3 |
-| storefront | added later | 9 |
+| Component | Template |
+|-----------|----------|
+| postgres (StatefulSet, headless Service) | `postgres-*.yaml` |
+| cache / Valkey (Deployment, ClusterIP Service) | `cache-*.yaml` |
+| api (Deployment, Service) | `api-*.yaml` |
+| worker (Deployment) | `worker-deployment.yaml` |
+| scheduler (Deployment, exactly 1 replica) | `scheduler-deployment.yaml` |
+| dashboard (Deployment, Service) | `dashboard-*.yaml` |
+| ingress and TLS certificates | `ingress.yaml`, `certificate.yaml` |
+| storefront | added in Phase 5 |
 
 ## Rules
 
@@ -35,19 +36,23 @@ Helm chart for the ACDP Saleor platform on single-node K3s (namespace `saleor-de
 - Needs no secrets. `dashboard.writablePaths` are emptyDir mounts for nginx temp files.
 - Starting resources: 16Mi request, 64Mi limit.
 
-## Ingress
+## Ingress and TLS
 
 - Uses the Traefik that K3s ships. Do not install a second one.
+- HTTPS only, on the `websecure` entrypoint. Plain http returns 404. There is no redirect yet.
 - `ingress.hosts.api` and `ingress.hosts.dashboard` map to the `saleor-api` and `saleor-dashboard` Services.
-- Phase 3 is plain HTTP on the `web` entrypoint. TLS is added in Phase 5.
-- Local access: add both names to the Windows hosts file with the VM IP.
+- `certificate.yaml` makes one Certificate per host. The issuer is `ingress.tlsIssuer` (`acdp-ca`),
+  created by Terraform in `modules/cluster-addons`.
+- Local access: add both names to the Windows hosts file with the VM IP, and trust the root CA in Windows.
 
 ## Security settings
 
-- `DEBUG` must stay `False`. `templates/guards.yaml` stops helm if it changes, or if the host lists below are empty.
+- `DEBUG` must stay `False`. `templates/guards.yaml` stops helm if it changes, if the host lists below are empty,
+  or if `PUBLIC_URL` or `dashboard.apiUrl` is not https.
 - `ALLOWED_HOSTS` is the Django host check on the api. `ALLOWED_CLIENT_HOSTS` lists the dashboard and storefront hosts.
   Worker and scheduler need the second one too, because Saleor checks it at startup.
-- Secrets `saleor-db-credentials` and `saleor-app-secrets` are not in this chart. Git holds them as SealedSecrets in `gitops/envs/dev/`. `saleor-app-secrets` holds `SECRET_KEY` and `RSA_PRIVATE_KEY`.
+- Secret `saleor-app-secrets` is created outside the chart and never goes in Git. It holds `SECRET_KEY` and `RSA_PRIVATE_KEY`.
   api, worker and scheduler read both with `secretKeyRef`, so all three share the same values.
 - The local copy of the RSA key lives in `.secrets/` (git-ignored, mode 600).
 - Check: `/.well-known/jwks.json` on the api returns the public key made from `RSA_PRIVATE_KEY`.
+- api, worker and scheduler run our own image `ghcr.io/ali-afnan-cyber/saleor-api:<git short sha>` (built from upstream plus `apps/saleor-api/patches/`). Change the tag in all three blocks together.
