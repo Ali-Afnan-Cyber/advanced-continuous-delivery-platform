@@ -41,7 +41,9 @@ jobs:
       - name: Use our Dockerfile
         run: |
           if [ -f "apps/$APP/Dockerfile" ]; then
-            cp "apps/$APP/Dockerfile" "apps/$APP/docker-entrypoint.sh" "build/$APP/"
+            cp "apps/$APP/Dockerfile" "build/$APP/Dockerfile"
+            cp "apps/$APP/docker-entrypoint.sh" "build/$APP/docker-entrypoint.sh"
+            cp "apps/$APP/.dockerignore" "build/$APP/.dockerignore"
           fi
 
       # Node and pnpm versions come from upstream, never from us.
@@ -49,10 +51,15 @@ jobs:
         if: inputs.app == 'saleor-storefront'
         run: |
           cd "build/$APP"
-          node_v=$( (cat .nvmrc 2>/dev/null || jq -r '.engines.node // empty' package.json) | grep -oE '[0-9]+' | head -1)
-          pnpm_v=$(jq -r '.packageManager // empty' package.json | sed -E 's/^pnpm@([0-9.]+).*/\1/')
+          node_v=$( (cat .nvmrc 2>/dev/null || jq -r '.engines.node // empty' package.json) | grep -oE '[0-9]+' | head -1 || true)
+          pnpm_v=$(jq -r '.packageManager // empty' package.json | sed -nE 's/^pnpm@([0-9.]+).*/\1/p')
+          if [ -z "$pnpm_v" ]; then
+            pnpm_v=$(jq -r '.engines.pnpm // empty' package.json | grep -oE '[0-9]+(\.[0-9]+)*' | head -1 || true)
+          fi
           [ -n "$node_v" ] && [ -n "$pnpm_v" ] || { echo "cannot read Node or pnpm version" >&2; exit 1; }
-          echo "BUILD_ARGS=--build-arg NODE_VERSION=$node_v --build-arg PNPM_VERSION=$pnpm_v" >> "$GITHUB_ENV"
+          echo "node=$node_v pnpm=$pnpm_v"
+          echo "NODE_VERSION=$node_v" >> "$GITHUB_ENV"
+          echo "PNPM_VERSION=$pnpm_v" >> "$GITHUB_ENV"
 
       - name: Hadolint
         run: hadolint "build/$APP/Dockerfile"
@@ -61,16 +68,20 @@ jobs:
       - name: Gitleaks on patches
         run: gitleaks dir "apps/$APP/patches" --redact --no-banner
 
-      - name: Build and push
+      - name: Log in to GHCR
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Build
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${APP}"
           tag="${GITHUB_SHA::7}"
+          args=()
+          if [ -n "${NODE_VERSION:-}" ]; then
+            args+=(--build-arg "NODE_VERSION=${NODE_VERSION}" --build-arg "PNPM_VERSION=${PNPM_VERSION}")
+          fi
           docker build \
-            ${BUILD_ARGS:-} \
+            ${args[@]+"${args[@]}"} \
             --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
-          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker push "${image}:${tag}"
-          echo "pushed $(docker inspect --format '{{index .RepoDigests 0}}' "${image}:${tag}")" | tee -a "$GITHUB_STEP_SUMMARY"
-          
+            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
