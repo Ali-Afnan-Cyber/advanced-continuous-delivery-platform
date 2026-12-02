@@ -85,3 +85,12 @@ jobs:
             ${args[@]+"${args[@]}"} \
             --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
             --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+            --tag "${image}:${tag}" \
+            "build/${APP}"
+
+      - name: Push
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${APP}"
+          tag="${GITHUB_SHA::7}"
+          docker push "${image}:${tag}"
+          echo "pushed $(docker inspect --format '{{index .RepoDigests 0}}' "${image}:${tag}")" | tee -a "$GITHUB_STEP_SUMMARY"

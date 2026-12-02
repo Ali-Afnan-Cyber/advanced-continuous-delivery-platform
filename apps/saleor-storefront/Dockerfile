@@ -16,6 +16,7 @@ ENV NEXT_PUBLIC_SALEOR_API_URL=https://acdp-placeholder-api.invalid/graphql/ \
     NEXT_PUBLIC_DEFAULT_CHANNEL=acdp-placeholder-channel
 RUN pnpm build
 
+ARG NODE_VERSION
 FROM node:${NODE_VERSION}-alpine AS runtime
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
