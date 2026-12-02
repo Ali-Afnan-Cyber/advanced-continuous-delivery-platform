@@ -1,0 +1,27 @@
+# Builds the storefront once. NEXT_PUBLIC_* values are placeholders here.
+# docker-entrypoint.sh swaps them for real values when the container starts.
+ARG NODE_VERSION
+FROM node:${NODE_VERSION}-alpine AS build
+ARG PNPM_VERSION
+ENV NEXT_TELEMETRY_DISABLED=1 CI=1
+WORKDIR /app
+RUN corepack enable && corepack prepare "pnpm@${PNPM_VERSION}" --activate
+COPY . .
+RUN pnpm install --frozen-lockfile
+
+# Placeholders must look like real values, so upstream URL checks pass.
+ENV NEXT_PUBLIC_SALEOR_API_URL=https://acdp-placeholder-api.invalid/graphql/ \
+    NEXT_PUBLIC_STOREFRONT_URL=https://acdp-placeholder-shop.invalid \
+    NEXT_PUBLIC_DEFAULT_CHANNEL=acdp-placeholder-channel
+RUN pnpm build && pnpm prune --prod
+
+ARG NODE_VERSION
+FROM node:${NODE_VERSION}-alpine AS runtime
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
+WORKDIR /app
+COPY --from=build --chown=node:node /app /app
+COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+USER node
+EXPOSE 3000
+ENTRYPOINT ["docker-entrypoint.sh"]
+CMD ["node_modules/.bin/next", "start", "-H", "0.0.0.0", "-p", "3000"]

@@ -37,6 +37,23 @@ jobs:
       - name: Apply patches
         run: bash scripts/apply-patches.sh "$APP"
 
+      # Apps with their own Dockerfile (the storefront has no upstream one) use ours.
+      - name: Use our Dockerfile
+        run: |
+          if [ -f "apps/$APP/Dockerfile" ]; then
+            cp "apps/$APP/Dockerfile" "apps/$APP/docker-entrypoint.sh" "build/$APP/"
+          fi
+
+      # Node and pnpm versions come from upstream, never from us.
+      - name: Read upstream Node and pnpm versions
+        if: inputs.app == 'saleor-storefront'
+        run: |
+          cd "build/$APP"
+          node_v=$( (cat .nvmrc 2>/dev/null || jq -r '.engines.node // empty' package.json) | grep -oE '[0-9]+' | head -1)
+          pnpm_v=$(jq -r '.packageManager // empty' package.json | sed -E 's/^pnpm@([0-9.]+).*/\1/')
+          [ -n "$node_v" ] && [ -n "$pnpm_v" ] || { echo "cannot read Node or pnpm version" >&2; exit 1; }
+          echo "BUILD_ARGS=--build-arg NODE_VERSION=$node_v --build-arg PNPM_VERSION=$pnpm_v" >> "$GITHUB_ENV"
+
       - name: Hadolint
         run: hadolint "build/$APP/Dockerfile"
 
@@ -51,10 +68,9 @@ jobs:
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${APP}"
           tag="${GITHUB_SHA::7}"
           docker build \
+            ${BUILD_ARGS:-} \
             --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
-            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
-            --tag "${image}:${tag}" \
-            "build/${APP}"
           echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker push "${image}:${tag}"
           echo "pushed $(docker inspect --format '{{index .RepoDigests 0}}' "${image}:${tag}")" | tee -a "$GITHUB_STEP_SUMMARY"
+          
