@@ -132,8 +132,8 @@ ingress:
 dashboard:
   replicaCount: 1
   image:
-    repository: ghcr.io/saleor/saleor-dashboard
-    tag: "3.23.39"
+    repository: ghcr.io/ali-afnan-cyber/saleor-dashboard
+    tag: "3ffe1e6"
   # The browser calls this URL, so it must be the public api name (the Ingress exposes it).
   apiUrl: https://api-dev.cdp.test/graphql/
   port: 80
