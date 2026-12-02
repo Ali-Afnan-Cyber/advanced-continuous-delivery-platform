@@ -11,7 +11,7 @@ on:
       - ".github/workflows/build-image.yml"
       - ".github/workflows/build-storefront.yml"
   workflow_dispatch:
-
+  
 concurrency:
   group: build-saleor-storefront
   cancel-in-progress: false
