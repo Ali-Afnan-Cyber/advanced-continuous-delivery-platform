@@ -12,8 +12,8 @@ COPY . .
 RUN pnpm install --frozen-lockfile
 
 # Placeholders must look like real values, so upstream URL checks pass.
-# The API host resolves to a mock server during the build only (build-with-mock.sh).
-ENV NEXT_PUBLIC_SALEOR_API_URL=http://acdp-placeholder-api.invalid/graphql/ \
+# The API placeholder points at a mock server that runs only during the build (build-with-mock.sh).
+ENV NEXT_PUBLIC_SALEOR_API_URL=http://localhost:4010/graphql/ \
     NEXT_PUBLIC_STOREFRONT_URL=https://acdp-placeholder-shop.invalid \
     NEXT_PUBLIC_DEFAULT_CHANNEL=acdp-placeholder-channel
 RUN sh build-with-mock.sh

@@ -1,7 +1,6 @@
 #!/bin/sh
-# Build-time only. Starts the mock API, runs the real build, stops the mock.
+# Build-time only. Starts the mock API on localhost:4010, runs the real build, stops the mock.
 set -eu
-echo "127.0.0.1 acdp-placeholder-api.invalid" >> /etc/hosts
 node mock-schema-server.cjs &
 mock=$!
 sleep 2
