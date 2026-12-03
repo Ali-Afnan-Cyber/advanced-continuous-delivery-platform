@@ -37,14 +37,23 @@ jobs:
       - name: Apply patches
         run: bash scripts/apply-patches.sh "$APP"
 
-      # Apps with their own Dockerfile (the storefront has no upstream one) use ours.
+      # Apps with their own Dockerfile (the storefront) use ours. Every file in the app folder
+      # except the README is copied over the upstream one.
       - name: Use our Dockerfile
         run: |
           if [ -f "apps/$APP/Dockerfile" ]; then
-            cp "apps/$APP/Dockerfile" "build/$APP/Dockerfile"
-            cp "apps/$APP/docker-entrypoint.sh" "build/$APP/docker-entrypoint.sh"
-            cp "apps/$APP/.dockerignore" "build/$APP/.dockerignore"
+            find "apps/$APP" -maxdepth 1 -type f ! -name README.md -exec cp -t "build/$APP" {} +
+            ls -la "build/$APP" | head -20
           fi
+
+      # The storefront build needs a GraphQL schema. Saleor core ships one, pinned by the same
+      # commit as our api image, so the schema always matches the api we run.
+      - name: Add Saleor schema for the storefront build
+        if: inputs.app == 'saleor-storefront'
+        run: |
+          bash scripts/fetch-upstream.sh saleor-api
+          test -f build/saleor-api/saleor/graphql/schema.graphql || { echo "schema.graphql not found in saleor-api" >&2; exit 1; }
+          cp build/saleor-api/saleor/graphql/schema.graphql "build/$APP/schema.graphql"
 
       # Node and pnpm versions come from upstream, never from us.
       - name: Read upstream Node and pnpm versions

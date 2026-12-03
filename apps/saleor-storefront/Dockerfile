@@ -1,6 +1,7 @@
 # Builds the storefront once. NEXT_PUBLIC_* values are placeholders here.
 # docker-entrypoint.sh swaps them for real values when the container starts.
-ARG NODE_VERSION
+# The default only silences a Docker warning. The workflow passes the real version from upstream.
+ARG NODE_VERSION=24
 
 FROM node:${NODE_VERSION}-alpine AS build
 ARG PNPM_VERSION
@@ -11,12 +12,12 @@ COPY . .
 RUN pnpm install --frozen-lockfile
 
 # Placeholders must look like real values, so upstream URL checks pass.
-ENV NEXT_PUBLIC_SALEOR_API_URL=https://acdp-placeholder-api.invalid/graphql/ \
+# The API host resolves to a mock server during the build only (build-with-mock.sh).
+ENV NEXT_PUBLIC_SALEOR_API_URL=http://acdp-placeholder-api.invalid/graphql/ \
     NEXT_PUBLIC_STOREFRONT_URL=https://acdp-placeholder-shop.invalid \
     NEXT_PUBLIC_DEFAULT_CHANNEL=acdp-placeholder-channel
-RUN pnpm build
+RUN sh build-with-mock.sh
 
-ARG NODE_VERSION
 FROM node:${NODE_VERSION}-alpine AS runtime
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
