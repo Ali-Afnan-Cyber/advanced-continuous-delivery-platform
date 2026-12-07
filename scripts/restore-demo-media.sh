@@ -14,11 +14,20 @@ kubectl -n "$ns" exec saleor-postgres-0 -- sh -c \
   n=0; miss=0
   while read -r p; do
     [ -n "$p" ] || continue
-    src=$(find /app/saleor/static/images -name "$(basename "$p")" -print -quit)
+    base=$(basename "$p")
+    src=$(find /app/saleor/static/placeholders -name "$base" -print -quit 2>/dev/null || true)
+    if [ -z "$src" ]; then
+      stripped=$(printf '%s\n' "$base" | sed -E 's/_[A-Za-z0-9]{7}(\.[^.]+)$/\1/')
+      [ "$stripped" != "$base" ] && src=$(find /app/saleor/static/placeholders -name "$stripped" -print -quit 2>/dev/null || true)
+    fi
     if [ -n "$src" ]; then
-      mkdir -p "/app/media/$(dirname "$p")"; cp "$src" "/app/media/$p"; n=$((n+1))
+      mkdir -p "/app/media/$(dirname "$p")"
+      cp "$src" "/app/media/$p"
+      n=$((n+1))
     else
-      echo "missing: $p" >&2; miss=$((miss+1))
+      echo "missing: $p" >&2
+      miss=$((miss+1))
     fi
   done
-  echo "restored $n, missing $miss"'
+  echo "restored $n, missing $miss"
+'
