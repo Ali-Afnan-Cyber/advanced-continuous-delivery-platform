@@ -151,3 +151,8 @@ dashboard:
     - /var/cache/nginx
     - /run
     - /tmp
+
+media:
+  claimName: saleor-media
+  size: 2Gi
+  storageClass: local-path

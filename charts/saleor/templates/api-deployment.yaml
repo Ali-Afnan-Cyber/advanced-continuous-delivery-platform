@@ -82,4 +82,5 @@ spec:
         - name: tmp
           emptyDir: {}
         - name: media
-          emptyDir: {}
+          persistentVolumeClaim:
+            claimName: {{ .Values.media.claimName }}
