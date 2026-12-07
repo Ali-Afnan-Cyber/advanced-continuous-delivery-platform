@@ -1,0 +1,99 @@
+{{- $s := .Values.storefront }}
+{{- $ctx := dict "component" "saleor-storefront" "root" . }}
+{{- $image := printf "%s:%s" $s.image.repository $s.image.tag }}
+{{- $sc := dict "allowPrivilegeEscalation" false "readOnlyRootFilesystem" true "capabilities" (dict "drop" (list "ALL")) }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $s.name }}
+  labels:
+    {{- include "saleor.labels" $ctx | nindent 4 }}
+spec:
+  replicas: {{ $s.replicas }}
+  selector:
+    matchLabels:
+      {{- include "saleor.selectorLabels" $ctx | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "saleor.labels" $ctx | nindent 8 }}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: {{ $s.runAsUser }}
+        runAsGroup: {{ $s.runAsUser }}
+        seccompProfile:
+          type: RuntimeDefault
+      # Server-side rendering calls the public api name from inside the pod.
+      hostAliases:
+        - ip: {{ $s.traefikIP | quote }}
+          hostnames: [{{ .Values.ingress.hosts.api | quote }}]
+      # The entrypoint rewrites /app/.next at start, so /app must be writable.
+      initContainers:
+        - name: copy-app
+          image: {{ $image | quote }}
+          imagePullPolicy: {{ $s.image.pullPolicy }}
+          command: ["sh", "-c", "cp -dR /app/. /work/"]
+          securityContext:
+            {{- toYaml $sc | nindent 12 }}
+          resources:
+            {{- toYaml $s.resources | nindent 12 }}
+          volumeMounts:
+            - name: app
+              mountPath: /work
+      containers:
+        - name: storefront
+          image: {{ $image | quote }}
+          imagePullPolicy: {{ $s.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ $s.port }}
+          env:
+            - name: NEXT_PUBLIC_SALEOR_API_URL
+              value: {{ printf "https://%s/graphql/" .Values.ingress.hosts.api | quote }}
+            - name: NEXT_PUBLIC_STOREFRONT_URL
+              value: {{ printf "https://%s" .Values.ingress.hosts.storefront | quote }}
+            - name: NEXT_PUBLIC_DEFAULT_CHANNEL
+              value: {{ $s.channel | quote }}
+            # Node trusts the lab CA (ca.crt from the api certificate Secret).
+            - name: NODE_EXTRA_CA_CERTS
+              value: /certs/ca.crt
+          securityContext:
+            {{- toYaml $sc | nindent 12 }}
+          resources:
+            {{- toYaml $s.resources | nindent 12 }}
+          # The start-time placeholder swap needs room.
+          startupProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 6
+          readinessProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          volumeMounts:
+            - name: app
+              mountPath: /app
+            - name: tmp
+              mountPath: /tmp
+            - name: ca
+              mountPath: /certs
+              readOnly: true
+      volumes:
+        - name: app
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+        - name: ca
+          secret:
+            secretName: {{ include "saleor.tlsSecret" "api" }}
+            items:
+              - key: ca.crt
+                path: ca.crt
