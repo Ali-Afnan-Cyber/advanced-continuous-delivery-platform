@@ -7,7 +7,7 @@ index 5fe4c3b..7a23175 100644
    <meta charset=utf-8/>
    <meta name="viewport" content="user-scalable=no, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, minimal-ui">
 -  <title>GraphQL Playground</title>
-+  <title>ACDP GraphQL Playground</title>
++  <title>ACDP GraphQL Playground E2E</title>
    <link rel="shortcut icon" href="https://cdn.jsdelivr.net/npm/graphql-playground-react@1.7.22/build/favicon.png" />
  
    <link
