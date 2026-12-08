@@ -13,3 +13,6 @@ spec:
     - name: http
       port: {{ .Values.api.port }}
       targetPort: http
+    - name: media
+      port: {{ .Values.api.mediaServer.port }}
+      targetPort: media

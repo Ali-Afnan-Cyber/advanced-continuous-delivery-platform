@@ -24,6 +24,13 @@ spec:
     - host: {{ .Values.ingress.hosts.api | quote }}
       http:
         paths:
+          - path: /media
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Values.api.name }}
+                port:
+                  name: media
           - path: /
             pathType: Prefix
             backend:

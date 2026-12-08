@@ -55,6 +55,11 @@ api:
     tag: c147127
     pullPolicy: IfNotPresent
   port: 8000
+  mediaServer:
+    port: 8001
+    resources:
+      requests: { cpu: 10m, memory: 16Mi }
+      limits:   { cpu: 100m, memory: 64Mi }
   runAsUser: 999
   runAsGroup: 999
   readOnlyRootFilesystem: true
@@ -168,6 +173,20 @@ media:
   runAsUser: 1000
   channel: default-channel
   # Lets the pod resolve the public api name. Traefik ClusterIP.
+  traefikIP: "10.43.230.131"
+  resources:
+    requests: { cpu: 50m, memory: 200Mi }
+    limits:   { cpu: 500m, memory: 512Mi }
+storefront:
+  name: saleor-storefront
+  replicas: 1
+  image:
+    repository: ghcr.io/ali-afnan-cyber/saleor-storefront
+    tag: "59cd0bf"
+    pullPolicy: IfNotPresent
+  port: 3000
+  runAsUser: 1000
+  channel: default-channel
   traefikIP: "10.43.230.131"
   resources:
     requests: { cpu: 50m, memory: 200Mi }

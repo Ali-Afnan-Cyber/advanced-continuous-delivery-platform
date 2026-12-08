@@ -78,6 +78,38 @@ spec:
               mountPath: /tmp
             - name: media
               mountPath: /app/media
+        # Serves /media/... because Saleor does not serve media when DEBUG is False.
+        # Directory listing is off. The volume is mounted at /srv/media, so the URL path /media/x maps to a file.
+        - name: media-server
+          image: "{{ .Values.api.image.repository }}:{{ .Values.api.image.tag }}"
+          imagePullPolicy: {{ .Values.api.image.pullPolicy }}
+          command:
+            - python3
+            - -c
+            - "import functools, http.server as h; H = type('H', (h.SimpleHTTPRequestHandler,), {'list_directory': lambda s, p: s.send_error(404)}); h.ThreadingHTTPServer(('0.0.0.0', {{ .Values.api.mediaServer.port }}), functools.partial(H, directory='/srv')).serve_forever()"
+          ports:
+            - name: media
+              containerPort: {{ .Values.api.mediaServer.port }}
+          resources:
+            {{- toYaml .Values.api.mediaServer.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          readinessProbe:
+            tcpSocket: { port: media }
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            tcpSocket: { port: media }
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 6
+          volumeMounts:
+            - name: media
+              mountPath: /srv/media
+              readOnly: true      
       volumes:
         - name: tmp
           emptyDir: {}
