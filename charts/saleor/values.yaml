@@ -52,7 +52,7 @@ api:
   replicas: 1
   image:
     repository: ghcr.io/ali-afnan-cyber/saleor-api
-    tag: c147127
+    tag: 5f0392f
     pullPolicy: IfNotPresent
   port: 8000
   mediaServer:
@@ -89,7 +89,7 @@ worker:
   replicas: 1
   image:
     repository: ghcr.io/ali-afnan-cyber/saleor-api
-    tag: c147127
+    tag: 5f0392f
     pullPolicy: IfNotPresent
   logLevel: info
   # Celery starts one child process per CPU by default. One is enough on this VM.
@@ -108,7 +108,7 @@ scheduler:
   name: saleor-scheduler
   image:
     repository: ghcr.io/ali-afnan-cyber/saleor-api
-    tag: c147127
+    tag: 5f0392f
     pullPolicy: IfNotPresent
   logLevel: info
   runAsUser: 999
