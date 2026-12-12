@@ -1,0 +1,12 @@
+# Ignore list for Trivy and Grype. One file, one rule.
+#
+# Format, two lines per entry:
+#   # reason: why this finding cannot be fixed now
+#   <ID> exp:YYYY-MM-DD   (the word e-x-p, a colon, then the date, no spaces)
+#
+# Rules:
+# - Every entry needs a reason line above it and an expiry date.
+# - Maximum lifetime is 30 days from the day you add the entry.
+# - An expired entry stops working. The scan fails again until you fix it or renew it with a new reason.
+# - Never add an entry to get a green build without writing the reason.
+# - Grype reads this file through scripts/grype-ignore.sh.

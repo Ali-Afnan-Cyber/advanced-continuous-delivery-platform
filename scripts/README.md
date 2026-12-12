@@ -1,3 +1,1 @@
-- `fetch-upstream.sh <app>`: clones one upstream app at its pinned commit into `build/<app>` and checks the commit. Used by CI and by hand.
-- `apply-patches.sh <app>`: applies `apps/<app>/patches/*.patch` to `build/<app>` in file name order. It checks each patch first and exits 0 when there are none.
-- `restore-demo-media.sh [namespace]`: copies the demo images the database points to into the shared media volume. Safe to re-run.
+- `grype-ignore.sh [file]`: reads `.trivyignore` (default) and prints a Grype config that lists only the entries that have not expired. Entries without an expiry date make it fail.
