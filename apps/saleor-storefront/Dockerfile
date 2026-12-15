@@ -17,6 +17,7 @@ RUN sh apply-security-overrides.sh \
  && pnpm add next@16.4.1 sharp@0.35.5
 
 # TEMPORARY debug (6.1). Never fails the build. Remove after the override question is settled.
+# hadolint ignore=DL4006,SC2010
 RUN ( echo "=== DEBUG workspace"; tail -12 pnpm-workspace.yaml; \
       echo "=== DEBUG lockfile overrides"; sed -n '/^overrides:/,/^[a-z]/p' pnpm-lock.yaml | head -20; \
       echo "=== DEBUG installed"; ls node_modules/.pnpm | grep -E '^(postcss|browserslist|nanoid|picomatch|playwright|source-map-js)@'; \
