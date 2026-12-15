@@ -10,9 +10,9 @@ WORKDIR /app
 RUN corepack enable && corepack prepare "pnpm@${PNPM_VERSION}" --activate
 COPY . .
 
-# Security overrides (6.1): next fixes two critical RCEs; workspace overrides patch transitive deps.
-# Remove when the pinned upstream commit ships fixed versions.
-RUN sh apply-security-overrides.sh \
+# Security overrides (6.1): next fixes two critical RCEs. The other packages are fixed transitive versions.
+# The lockfile changes on purpose, so the install is not frozen. Remove when upstream ships fixed versions.
+RUN node security-overrides.cjs \
  && pnpm install --no-frozen-lockfile \
  && pnpm add next@16.4.1 sharp@0.35.5
 
@@ -31,7 +31,7 @@ COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 # npm, npx and yarn are not needed at runtime. npm bundles a vulnerable tar.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
            /opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg
-           
+
 USER 1000
 EXPOSE 3000
 ENTRYPOINT ["docker-entrypoint.sh"]
