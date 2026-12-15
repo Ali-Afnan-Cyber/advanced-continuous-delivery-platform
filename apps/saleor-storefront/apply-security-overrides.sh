@@ -1,26 +1,19 @@
 #!/usr/bin/env sh
 set -eu
 
-f=pnpm-workspace.yaml
-grep -q '^overrides:[[:space:]]*$' "$f" || printf '\noverrides:\n' >> "$f"
-
-tmp="$(mktemp)"
-awk '
-  { print }
-  /^overrides:[[:space:]]*$/ && !done {
-    print "  browserslist: \"4.28.7\""
-    print "  \"nanoid@3\": \"3.3.18\""
-    print "  \"picomatch@2\": \"2.3.2\""
-    print "  \"picomatch@4\": \"4.0.4\""
-    print "  playwright: \"1.55.1\""
-    print "  postcss: \"8.5.18\""
-    print "  \"source-map-js\": \"1.2.2\""
-    done = 1
-  }
-' "$f" > "$tmp"
-cat "$tmp" > "$f"
-rm -f "$tmp"
-
-# Fail the build if the lines did not land.
-grep -q 'browserslist: "4.28.7"' "$f"
-sed -n '/^overrides:/,/^[^ ]/p' "$f"
+node -e '
+const fs = require("fs");
+const p = JSON.parse(fs.readFileSync("package.json", "utf8"));
+p.pnpm = p.pnpm || {};
+p.pnpm.overrides = Object.assign({}, p.pnpm.overrides, {
+  "browserslist": "4.28.7",
+  "nanoid@3": "3.3.18",
+  "picomatch@2": "2.3.2",
+  "picomatch@4": "4.0.4",
+  "playwright": "1.55.1",
+  "postcss": "8.5.18",
+  "source-map-js": "1.2.2"
+});
+fs.writeFileSync("package.json", JSON.stringify(p, null, 2) + "\n");
+'
+node -p 'JSON.stringify(require("./package.json").pnpm.overrides)'
