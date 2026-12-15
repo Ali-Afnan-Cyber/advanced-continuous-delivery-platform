@@ -10,12 +10,11 @@ WORKDIR /app
 RUN corepack enable && corepack prepare "pnpm@${PNPM_VERSION}" --activate
 COPY . .
 
-# Security override (6.1): next fixes two critical RCEs, sharp fixes a librsvg finding.
+# Security overrides (6.1): next fixes two critical RCEs; workspace overrides patch transitive deps.
 # Remove when the pinned upstream commit ships fixed versions.
-RUN pnpm install --frozen-lockfile \
+RUN sh apply-security-overrides.sh \
+ && pnpm install --no-frozen-lockfile \
  && pnpm add next@16.4.1 sharp@0.35.5
-# Placeholders must look like real values, so upstream URL checks pass.
-# The API placeholder points at a mock server that runs only during the build (build-with-mock.sh).
 
 ENV NEXT_PUBLIC_SALEOR_API_URL=http://localhost:4010/graphql/ \
     NEXT_PUBLIC_STOREFRONT_URL=https://acdp-placeholder-shop.invalid \
@@ -28,6 +27,11 @@ WORKDIR /app
 COPY --from=build --chown=1000:1000 /app /app
 COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 # 1000 is the "node" user in the official Node image. Numeric, so Kubernetes runAsNonRoot can verify it.
+
+# npm, npx and yarn are not needed at runtime. npm bundles a vulnerable tar.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
+           /opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg
+           
 USER 1000
 EXPOSE 3000
 ENTRYPOINT ["docker-entrypoint.sh"]
