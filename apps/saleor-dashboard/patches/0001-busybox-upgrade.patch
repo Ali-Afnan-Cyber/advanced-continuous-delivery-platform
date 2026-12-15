@@ -4,7 +4,7 @@
  RUN pnpm exec cross-env NODE_OPTIONS=--max-old-space-size=8192 vite build
  
  FROM nginx:stable-alpine AS runner
-+RUN apk add --no-cache --upgrade busybox busybox-binsh ssl_client
++RUN apk add --no-cache --upgrade busybox busybox-binsh ssl_client zlib
  WORKDIR /app
  
  ARG COMMIT_ID
