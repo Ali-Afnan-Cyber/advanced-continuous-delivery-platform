@@ -9,10 +9,14 @@ ENV NEXT_TELEMETRY_DISABLED=1 CI=1
 WORKDIR /app
 RUN corepack enable && corepack prepare "pnpm@${PNPM_VERSION}" --activate
 COPY . .
-RUN pnpm install --frozen-lockfile
 
+# Security override (6.1): next fixes two critical RCEs, sharp fixes a librsvg finding.
+# Remove when the pinned upstream commit ships fixed versions.
+RUN pnpm install --frozen-lockfile \
+ && pnpm add next@16.4.1 sharp@0.35.5
 # Placeholders must look like real values, so upstream URL checks pass.
 # The API placeholder points at a mock server that runs only during the build (build-with-mock.sh).
+
 ENV NEXT_PUBLIC_SALEOR_API_URL=http://localhost:4010/graphql/ \
     NEXT_PUBLIC_STOREFRONT_URL=https://acdp-placeholder-shop.invalid \
     NEXT_PUBLIC_DEFAULT_CHANNEL=acdp-placeholder-channel
