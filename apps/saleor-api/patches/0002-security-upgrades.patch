@@ -1,19 +1,19 @@
 --- a/Dockerfile
 +++ b/Dockerfile
-@@ -52,6 +52,16 @@
-  && rm -rf /var/lib/apt/lists/* \
-  && python3 -m pip install --no-cache-dir --no-deps \
-       "Authlib==1.9.1" "Django==5.2.20" "certifi==2026.10.18" "joserfc==1.7.5" \
-+      "lxml==6.1.0" "oauthlib==4.0.1" "pillow==13.0.0" "pyasn1==0.6.5" "setuptools==X.Y.Z" \
-+ && python3 -m pip uninstall -y vcrpy virtualenv \
-+ && { python3 -m pip check || true; }
-+
+@@ -46,6 +46,16 @@
+ 
+ COPY --from=build-python /usr/local/lib/python3.12/site-packages/ /usr/local/lib/python3.12/site-packages/
+ COPY --from=build-python /usr/local/bin/ /usr/local/bin/
 +# ACDP 6.1: fixed OS libraries and Python packages, test tools removed
 +RUN apt-get update \
 + && apt-get install -y --no-install-recommends --only-upgrade libc6 libc-bin libzstd1 \
 + && rm -rf /var/lib/apt/lists/* \
 + && python3 -m pip install --no-cache-dir --no-deps \
 +      "Authlib==1.9.1" "Django==5.2.20" "certifi==2026.10.18" "joserfc==1.7.5" \
-       "lxml==6.1.0" "oauthlib==4.0.1" "pillow==13.0.0" "pyasn1==0.6.5" \
-  && python3 -m pip uninstall -y vcrpy virtualenv \
-  && { python3 -m pip check || true; }
++      "lxml==6.1.0" "oauthlib==4.0.1" "pillow==13.0.0" "pyasn1==0.6.5" \
++ && python3 -m pip uninstall -y vcrpy virtualenv \
++ && { python3 -m pip check || true; }
++
+ COPY . /app
+ WORKDIR /app
+ 
