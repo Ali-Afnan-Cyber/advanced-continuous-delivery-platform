@@ -6,7 +6,7 @@
  COPY --from=build-python /usr/local/bin/ /usr/local/bin/
 +# ACDP 6.1: fixed OS libraries and Python packages, test tools removed
 +RUN apt-get update \
-+ && apt-get install -y --no-install-recommends --only-upgrade libc6 libc-bin libzstd1 \
++ && apt-get upgrade -y \
 + && rm -rf /var/lib/apt/lists/* \
 + && python3 -m pip install --no-cache-dir --no-deps \
 +      "Authlib==1.9.1" "Django==5.2.20" "certifi==2026.10.18" "joserfc==1.7.5" \

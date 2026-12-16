@@ -10,3 +10,7 @@
 # - An expired entry stops working. The scan fails again until you fix it or renew it with a new reason.
 # - Never add an entry to get a green build without writing the reason.
 # - Grype reads this file through scripts/grype-ignore.sh.
+# reason: jaraco.context 5.3.0 is bundled inside setuptools in the base image, build-time only. No setuptools release ships 6.1.0 yet. Retest when upstream bumps.
+CVE-2026-23949 exp:2027-01-15
+# reason: wheel 0.45.1 is bundled inside setuptools in the base image, build-time only. No setuptools release ships 0.46.2 yet. Retest when upstream bumps.
+CVE-2026-24049 exp:2027-01-15
