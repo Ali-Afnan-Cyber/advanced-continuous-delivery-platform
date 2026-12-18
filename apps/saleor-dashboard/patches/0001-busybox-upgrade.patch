@@ -1,0 +1,10 @@
+--- a/Dockerfile
++++ b/Dockerfile
+@@ -37,6 +37,7 @@
+ RUN pnpm exec cross-env NODE_OPTIONS=--max-old-space-size=8192 vite build
+ 
+ FROM nginx:stable-alpine AS runner
++RUN apk upgrade --no-cache
+ WORKDIR /app
+ 
+ ARG COMMIT_ID

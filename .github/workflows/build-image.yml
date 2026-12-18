@@ -125,7 +125,6 @@ jobs:
             "build/${APP}"
 
       - name: Trivy scan
-        id: trivy
         run: |
           trivy image \
             --scanners vuln \
@@ -135,18 +134,6 @@ jobs:
             --ignorefile .trivyignore \
             --no-progress \
             "$IMAGE_REF"
-
-      # Temporary. Prints where each failing package lives. Remove after triage.
-      - name: Trivy details
-        if: failure() && steps.trivy.outcome == 'failure'
-        run: |
-          trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
-            --ignorefile .trivyignore --no-progress --format json \
-            --output "$RUNNER_TEMP/t.json" "$IMAGE_REF" || true
-          jq -r '[.Results[]? | .Target as $t | .Vulnerabilities[]? | {n:.PkgName,v:.InstalledVersion,p:(.PkgPath//$t),f:.FixedVersion}]
-            | group_by([.n,.v,.p])[]
-            | "\(.[0].n) \(.[0].v) path=\(.[0].p) fixed=\([.[].f]|unique|join(" | "))"' \
-            "$RUNNER_TEMP/t.json" | cut -c1-260
 
       # Gate 2. Same rule through Grype. The config holds only non-expired IDs from .trivyignore.
       - name: Grype scan
