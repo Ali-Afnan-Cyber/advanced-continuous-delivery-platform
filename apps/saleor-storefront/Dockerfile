@@ -33,6 +33,9 @@ COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
            /opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg
 
+# Alpine fixes published after the base image was built.
+RUN apk upgrade --no-cache
+
 # 1000 is the "node" user in the official Node image. Numeric, so Kubernetes runAsNonRoot can verify it.
 USER 1000
 EXPOSE 3000
