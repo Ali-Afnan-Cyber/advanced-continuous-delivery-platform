@@ -212,7 +212,8 @@ jobs:
         with:
           name: ${{ env.SBOM_NAME }}
           path: ${{ env.SBOM_FILE }}
-          if-no-files-found: error]633;E;echo;3af4b11e-b73c-4727-b7c8-ec7c38d79f16]633;C
+          if-no-files-found: error
+          
       # Keyless signing. The runner's OIDC token gets a short-lived certificate. There is no key.
       - name: Cosign sign
         run: cosign sign --yes "$IMAGE_DIGEST_REF"
