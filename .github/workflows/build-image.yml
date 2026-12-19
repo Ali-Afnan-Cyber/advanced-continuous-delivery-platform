@@ -57,6 +57,23 @@ jobs:
           trivy --version
           grype version        
 
+      - name: Install Syft
+        env:
+          SYFT_VERSION: "1.54.1"
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          cd "$tmp"
+
+          s_url="https://github.com/anchore/syft/releases/download/v${SYFT_VERSION}"
+          s_file="syft_${SYFT_VERSION}_linux_amd64.tar.gz"
+          curl -fsSLO "${s_url}/${s_file}"
+          curl -fsSLO "${s_url}/syft_${SYFT_VERSION}_checksums.txt"
+          grep " ${s_file}\$" "syft_${SYFT_VERSION}_checksums.txt" | sha256sum -c -
+          sudo tar -xzf "${s_file}" -C /usr/local/bin syft
+
+          syft version
+
       - name: Fetch pinned upstream
         run: bash scripts/fetch-upstream.sh "$APP"
 
@@ -150,3 +167,32 @@ jobs:
         run: |
           docker push "$IMAGE_REF"
           echo "pushed $(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE_REF")" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # SBOM and signature both use the digest of the pushed image, never the tag.
+      - name: Resolve pushed digest
+        run: |
+          set -euo pipefail
+          ref="$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE_REF")"
+          [[ "$ref" =~ ^ghcr\.io/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$ ]] || { echo "bad digest ref: $ref" >&2; exit 1; }
+          [ "${ref%@*}" = "${IMAGE_REF%:*}" ] || { echo "digest repo does not match $IMAGE_REF" >&2; exit 1; }
+          echo "IMAGE_DIGEST_REF=${ref}" >> "$GITHUB_ENV"
+
+      # One SPDX SBOM per published digest. Fails if the file is empty or not valid SPDX.
+      - name: Syft SBOM
+        run: |
+          set -euo pipefail
+          digest="${IMAGE_DIGEST_REF#*@sha256:}"
+          name="sbom-${APP}-${digest:0:12}"
+          file="${RUNNER_TEMP}/${name}.spdx.json"
+          syft scan "registry:${IMAGE_DIGEST_REF}" -o "spdx-json=${file}"
+          jq -e '(.spdxVersion | startswith("SPDX-")) and (.packages | length > 0)' "$file" > /dev/null
+          echo "SBOM_NAME=${name}" >> "$GITHUB_ENV"
+          echo "SBOM_FILE=${file}" >> "$GITHUB_ENV"
+          echo "sbom ${name}: $(jq '.packages | length' "$file") packages for ${IMAGE_DIGEST_REF}" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload SBOM
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ env.SBOM_NAME }}
+          path: ${{ env.SBOM_FILE }}
+          if-no-files-found: error
