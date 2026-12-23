@@ -7,6 +7,10 @@ on:
         description: Folder under apps/ (saleor-api, saleor-dashboard, saleor-storefront)
         required: true
         type: string
+    outputs:
+      digest:
+        description: Digest of the pushed image (sha256:...)
+        value: ${{ jobs.build.outputs.digest }}
 
 permissions:
   contents: read
@@ -15,6 +19,8 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    outputs:
+      digest: ${{ steps.digest.outputs.digest }}
     permissions:
       contents: read
       packages: write
@@ -187,12 +193,14 @@ jobs:
 
       # SBOM and signature both use the digest of the pushed image, never the tag.
       - name: Resolve pushed digest
+        id: digest
         run: |
           set -euo pipefail
           ref="$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE_REF")"
           [[ "$ref" =~ ^ghcr\.io/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$ ]] || { echo "bad digest ref: $ref" >&2; exit 1; }
           [ "${ref%@*}" = "${IMAGE_REF%:*}" ] || { echo "digest repo does not match $IMAGE_REF" >&2; exit 1; }
           echo "IMAGE_DIGEST_REF=${ref}" >> "$GITHUB_ENV"
+          echo "digest=${ref#*@}" >> "$GITHUB_OUTPUT"
 
       # One SPDX SBOM per published digest. Fails if the file is empty or not valid SPDX.
       - name: Syft SBOM

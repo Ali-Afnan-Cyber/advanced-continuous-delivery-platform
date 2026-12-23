@@ -27,3 +27,17 @@ jobs:
     uses: ./.github/workflows/build-image.yml
     with:
       app: saleor-api
+
+  # Proves the digest output works. Phase 7 adds the gitops tag update here.
+  digest:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Check digest output
+        env:
+          DIGEST: ${{ needs.build.outputs.digest }}
+        run: |
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "bad digest output: '$DIGEST'" >&2; exit 1; }
+          echo "digest ${DIGEST}" | tee -a "$GITHUB_STEP_SUMMARY"

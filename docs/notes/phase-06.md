@@ -45,3 +45,9 @@ Test image: `saleor-dashboard` built before the 6.1 fixes and before signing. Si
 - The four `.trivyignore` entries expire on 2027-01-15. Builds fail after that date unless setuptools ships a fix or I renew them with a new reason.
 - Signature checks happen in the pipeline and on the VM. The cluster does not enforce signatures. That is out of scope.
 - Tool downloads in the workflows are checked against the checksum file from the same release page.
+
+## Workflow hardening and digest output
+
+- Audit result: every workflow has minimal `permissions`, every third-party action is pinned by SHA, every workflow has `concurrency`, and no workflow uses `pull_request_target` or inherits secrets. `.scratch/p6t5-unit.sh` checks all of this.
+- `build-image.yml` now outputs `digest` (`sha256:...`). Each caller has a `digest` job with no token permissions that fails if the value is not a valid digest. Phase 7 reads this output to write the dev tag into `gitops/`.
+- A repo writer can still start a build from a branch. It publishes and signs under that branch's identity. The verify step and the VM check accept only `refs/heads/main`, so those signatures never pass as release signatures.
