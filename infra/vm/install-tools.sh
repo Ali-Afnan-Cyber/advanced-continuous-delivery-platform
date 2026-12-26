@@ -10,6 +10,7 @@ KUBECONFORM_VERSION="0.8.0"
 TFLINT_VERSION="0.64.0"
 KUBE_LINTER_VERSION="0.8.3"
 HADOLINT_VERSION="2.15.1"
+ARGOCD_VERSION="3.6.7"
 
 log() { echo "[install-tools] $*"; }
 tmp=$(mktemp -d)
@@ -143,6 +144,19 @@ install_hadolint() {
   log "hadolint installed: $(hadolint --version)"
 }
 
+install_argocd() {
+  if argocd version --client 2>/dev/null | grep -q "v${ARGOCD_VERSION}"; then
+    log "argocd already at v${ARGOCD_VERSION}"
+    return
+  fi
+  local bin="argocd-linux-amd64"
+  local base="https://github.com/argoproj/argo-cd/releases/download/v${ARGOCD_VERSION}"
+  curl -fsSL -o "$tmp/$bin" "$base/$bin"
+  curl -fsSL -o "$tmp/argocd.sums" "$base/cli_checksums.txt"
+  (cd "$tmp" && grep " ${bin}\$" argocd.sums | sha256sum -c -)
+  sudo install -m 755 "$tmp/$bin" /usr/local/bin/argocd
+}
+
 install_quality() {
   install_gitleaks
   install_kubeconform
@@ -169,6 +183,7 @@ install_docker
 install_terraform
 install_awscli
 install_kubeseal
+install_argocd
 install_quality
 set_hooks_path
 log "done. If docker was just installed, run: newgrp docker"
