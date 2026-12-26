@@ -1,0 +1,15 @@
+api:
+  image:
+    tag: "5f0392f"
+worker:
+  image:
+    tag: "5f0392f"
+scheduler:
+  image:
+    tag: "5f0392f"
+dashboard:
+  image:
+    tag: "3ffe1e6"
+storefront:
+  image:
+    tag: "59cd0bf"
