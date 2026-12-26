@@ -1,7 +1,8 @@
 ## Images
 
 - api, worker and scheduler share one image. Their three `image.tag` values in `values.yaml` must match. The dashboard and storefront have their own tags.
-- Upgrade by hand until Phase 7: set the new tags, then run `helm upgrade saleor charts/saleor -n saleor-dev`.
+- Argo CD deploys this chart (`gitops/envs/dev`). Do not run `helm upgrade`; commit the change instead.
+- `templates/migrate-job.yaml` is a PreSync hook: it migrates the database before each sync. It needs a running database, so it does not work yet on an empty namespace.
 
 ## Media volume
 

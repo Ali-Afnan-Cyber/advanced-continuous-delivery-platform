@@ -6,4 +6,4 @@
 - One image runs the api, worker and scheduler. Only the command differs.
 - Proof patch: `patches/0001-playground-title.patch` changes the GraphQL Playground page title. Open `https://api-dev.cdp.test/graphql/` to see it.
 - Add a patch: edit files in `build/saleor-api`, save the change with `git -C build/saleor-api diff`, and put the result in `patches/NNNN-name.patch`. Test it with `scripts/apply-patches.sh saleor-api`. Patches apply in file name order. A patch that no longer applies fails the build.
-- The migrate and populatedb Jobs in `k8s/saleor-dev/` still use the upstream image. Phase 7 moves migrations into a hook.
+- Migrations run from the chart with this image. The one-time `populatedb` Job in `k8s/saleor-dev/` still uses the upstream image.

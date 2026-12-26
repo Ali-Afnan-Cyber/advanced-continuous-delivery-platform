@@ -84,6 +84,11 @@ api:
     liveness:  { periodSeconds: 20, failureThreshold: 6, timeoutSeconds: 10 }
     readiness: { periodSeconds: 10, failureThreshold: 6, timeoutSeconds: 10 }
 
+migrate:
+  resources:
+    requests: { cpu: 100m, memory: 300Mi }
+    limits:   { cpu: 500m, memory: 768Mi }
+
 worker:
   name: saleor-worker
   replicas: 1
