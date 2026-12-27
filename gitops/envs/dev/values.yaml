@@ -1,12 +1,12 @@
 api:
   image:
-    tag: "5f0392f"
+    tag: "bdf91f5@sha256:92037bf036c42334e0095465366ede9babfaea5722c7f3d123b2a3032a62667a"
 worker:
   image:
-    tag: "5f0392f"
+    tag: "bdf91f5@sha256:92037bf036c42334e0095465366ede9babfaea5722c7f3d123b2a3032a62667a"
 scheduler:
   image:
-    tag: "5f0392f"
+    tag: "bdf91f5@sha256:92037bf036c42334e0095465366ede9babfaea5722c7f3d123b2a3032a62667a"
 dashboard:
   image:
     tag: "bdf91f5@sha256:c29f9840b6066b82a14f920ae042c950d5af97059a7e44c92c2160e18a7f3139"
