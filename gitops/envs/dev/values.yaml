@@ -12,4 +12,4 @@ dashboard:
     tag: "bdf91f5@sha256:c29f9840b6066b82a14f920ae042c950d5af97059a7e44c92c2160e18a7f3139"
 storefront:
   image:
-    tag: "59cd0bf"
+    tag: "bdf91f5@sha256:bae1dc65432b633900dc9e09b9cfd7cf519cb77db6ddac6c27ac1de1a1e8745c"
