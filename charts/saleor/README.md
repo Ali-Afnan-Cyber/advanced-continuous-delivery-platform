@@ -17,3 +17,9 @@
 - An init container copies `/app` into an `emptyDir`, because the entrypoint rewrites `/app/.next` at start. The startup probe allows up to 5 minutes.
 - Server-side rendering calls the public api name from inside the pod. `hostAliases` maps `api-dev.cdp.test` to `storefront.traefikIP`, and `NODE_EXTRA_CA_CERTS` points at the `ca.crt` from the api certificate Secret.
 - `storefront.traefikIP` is the ClusterIP of the Traefik service. If that Service is recreated, update the value: `kubectl -n kube-system get svc traefik -o jsonpath='{.spec.clusterIP}'`.
+
+## Ownership
+
+- Argo CD owns the `saleor` release. The Helm release Secrets are gone, so `helm list` shows nothing.
+- Keep `releaseName: saleor`. The selectors use it.
+- The PreSync migrate Job stays for 1 day after it finishes. The next full sync replaces it.
