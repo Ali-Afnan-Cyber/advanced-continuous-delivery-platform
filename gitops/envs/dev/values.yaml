@@ -9,7 +9,7 @@ scheduler:
     tag: "5f0392f"
 dashboard:
   image:
-    tag: "3ffe1e6"
+    tag: "bdf91f5@sha256:c29f9840b6066b82a14f920ae042c950d5af97059a7e44c92c2160e18a7f3139"
 storefront:
   image:
     tag: "59cd0bf"
