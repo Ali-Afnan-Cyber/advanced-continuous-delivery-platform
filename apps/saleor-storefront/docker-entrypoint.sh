@@ -24,3 +24,4 @@ swap "acdp-placeholder-shop.invalid" "$(host_of "$NEXT_PUBLIC_STOREFRONT_URL")"
 swap "acdp-placeholder-channel" "$NEXT_PUBLIC_DEFAULT_CHANNEL"
 
 exec "$@"
+# 7.6 auto-sync proof
