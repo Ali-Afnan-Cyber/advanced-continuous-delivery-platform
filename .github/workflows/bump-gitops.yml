@@ -1,0 +1,44 @@
+name: bump-gitops
+
+on:
+  workflow_call:
+    inputs:
+      app:
+        required: true
+        type: string
+      digest:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  bump:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    # One writer at a time across all three apps. queue: max drops none.
+    concurrency:
+      group: gitops-dev
+      cancel-in-progress: false
+      queue: max
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: main   # latest main, not the commit that started the build
+      - name: Write tag and push
+        env:
+          APP: ${{ inputs.app }}
+          DIGEST: ${{ inputs.digest }}
+        run: |
+          set -euo pipefail
+          bash scripts/bump-image.sh "$APP" "${GITHUB_SHA::7}" "$DIGEST"
+          git diff --quiet && { echo "nothing to change"; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "chore(dev): $APP ${GITHUB_SHA::7} [skip ci]"
+          git pull --rebase origin main
+          git push origin HEAD:main
