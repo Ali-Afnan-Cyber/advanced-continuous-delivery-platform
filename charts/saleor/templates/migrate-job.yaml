@@ -1,4 +1,4 @@
-# Argo CD runs this Job before every sync, so the database is ready before new pods start.
+# Sync hook: runs after Secrets (wave -2) and data (wave -1), before the apps (wave 1).
 # The finished Job stays one day for its logs. The next sync deletes it first.
 apiVersion: batch/v1
 kind: Job
@@ -7,7 +7,8 @@ metadata:
   labels:
     {{- include "saleor.labels" (dict "root" . "component" "migrate") | nindent 4 }}
   annotations:
-    argocd.argoproj.io/hook: PreSync
+    argocd.argoproj.io/sync-wave: "0"
+    argocd.argoproj.io/hook: Sync
     argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
 spec:
   backoffLimit: 3

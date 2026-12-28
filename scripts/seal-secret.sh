@@ -25,7 +25,8 @@ print(json.dumps({
     "data": s["data"],
 }))
 ' \
-  | kubeseal --format yaml > "$out.tmp"
+  | kubeseal --format yaml \
+  | sed '0,/^metadata:$/s//metadata:\n  annotations:\n    argocd.argoproj.io\/sync-wave: "-2"/' > "$out.tmp"
 
 # Move the file into place only after kubeseal finished, so a failure leaves no half file.
 mv "$out.tmp" "$out"

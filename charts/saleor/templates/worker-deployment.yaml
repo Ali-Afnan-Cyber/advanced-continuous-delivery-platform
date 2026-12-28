@@ -8,6 +8,8 @@ so the probe cannot find itself.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
   name: {{ .Values.worker.name }}
   labels:
     {{- include "saleor.labels" (dict "root" . "component" "worker") | nindent 4 }}

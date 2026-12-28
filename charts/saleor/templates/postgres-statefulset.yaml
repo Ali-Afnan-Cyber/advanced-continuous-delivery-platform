@@ -2,6 +2,8 @@
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
   name: {{ .Values.postgres.name }}
   labels:
     {{- include "saleor.labels" (dict "root" . "component" "postgres") | nindent 4 }}
