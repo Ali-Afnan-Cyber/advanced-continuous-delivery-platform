@@ -1,0 +1,31 @@
+postgres:
+  image:
+    tag: "15.19-alpine3.24@sha256:54e0dd8e8cddcdbb9156c2486eed5a43eccb7214d7c6828097d41ce049fb3984"
+cache:
+  image:
+    tag: "8.1.10-alpine@sha256:081c2f5cb575efc901aa80ff9cdbd1ec6a301682fd35e1ebb4b0990a4a4a8507"
+api:
+  image:
+    tag: "bdf91f5@sha256:92037bf036c42334e0095465366ede9babfaea5722c7f3d123b2a3032a62667a"
+  env:
+    PUBLIC_URL: "https://api.cdp.test"
+    ALLOWED_CLIENT_HOSTS: "dash.cdp.test,shop.cdp.test,api.cdp.test"
+    ALLOWED_HOSTS: "api.cdp.test,localhost,127.0.0.1"
+worker:
+  image:
+    tag: "bdf91f5@sha256:92037bf036c42334e0095465366ede9babfaea5722c7f3d123b2a3032a62667a"
+scheduler:
+  image:
+    tag: "bdf91f5@sha256:92037bf036c42334e0095465366ede9babfaea5722c7f3d123b2a3032a62667a"
+dashboard:
+  image:
+    tag: "bdf91f5@sha256:c29f9840b6066b82a14f920ae042c950d5af97059a7e44c92c2160e18a7f3139"
+  apiUrl: https://api.cdp.test/graphql/
+storefront:
+  image:
+    tag: "1db4b2a@sha256:de24c8b4008f7ff29a437b216963f9d074c00c727beff9e0d556da2e3120b19e"
+ingress:
+  hosts:
+    api: api.cdp.test
+    dashboard: dash.cdp.test
+    storefront: shop.cdp.test

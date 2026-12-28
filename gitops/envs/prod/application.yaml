@@ -1,0 +1,33 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: saleor-prod
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://github.com/Ali-Afnan-Cyber/advanced-continuous-delivery-platform.git
+      targetRevision: main
+      path: charts/saleor
+      helm:
+        releaseName: saleor # must match the live release, selectors use it
+        valueFiles:
+          - ../../gitops/envs/prod/values.yaml
+    - repoURL: https://github.com/Ali-Afnan-Cyber/advanced-continuous-delivery-platform.git
+      targetRevision: main
+      path: gitops/envs/prod
+      directory:
+        include: "*.sealedsecret.yaml"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: saleor-prod
+  syncPolicy:
+    syncOptions:
+      - RespectIgnoreDifferences=true
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jsonPointers: [/spec/replicas]
+    - group: apps
+      kind: StatefulSet
+      jsonPointers: [/spec/replicas]
