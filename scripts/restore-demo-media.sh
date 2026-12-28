@@ -17,7 +17,7 @@ kubectl -n "$ns" exec saleor-postgres-0 -- sh -c \
     base=$(basename "$p")
     src=$(find /app/saleor/static/placeholders -name "$base" -print -quit 2>/dev/null || true)
     if [ -z "$src" ]; then
-      stripped=$(printf '%s\n' "$base" | sed -E 's/_[A-Za-z0-9]{7}(\.[^.]+)$/\1/')
+      stripped=$(printf "%s\n" "$base" | sed -E "s/_[A-Za-z0-9]{7}(\.[^.]+)\$/\1/")
       [ "$stripped" != "$base" ] && src=$(find /app/saleor/static/placeholders -name "$stripped" -print -quit 2>/dev/null || true)
     fi
     if [ -n "$src" ]; then
