@@ -25,3 +25,12 @@ spec:
     automated:
       prune: false
       selfHeal: true
+    syncOptions:
+      - RespectIgnoreDifferences=true
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jsonPointers: [/spec/replicas]
+    - group: apps
+      kind: StatefulSet
+      jsonPointers: [/spec/replicas]
