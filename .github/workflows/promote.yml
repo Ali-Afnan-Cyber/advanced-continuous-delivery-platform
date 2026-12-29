@@ -1,0 +1,44 @@
+name: promote-to-prod
+
+# Copies the dev image digests into prod values and opens a pull request.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: promote-to-prod
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Open the promotion pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          dev=gitops/envs/dev/values.yaml
+          prod=gitops/envs/prod/values.yaml
+          for app in api dashboard storefront; do
+            v=$(sed -n "/^$app:\$/,/tag:/ s/.*tag: *\"\(.*\)\"/\1/p" "$dev")
+            bash scripts/bump-image.sh "$app" "${v%@*}" "${v#*@}" "$prod"
+          done
+          git diff --quiet && { echo "prod already matches dev"; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "chore(prod): promote dev images"
+          git push --force origin HEAD:refs/heads/promote-to-prod
+          if [ "$(gh pr list --head promote-to-prod --state open --json number --jq length)" = 0 ]; then
+            gh pr create --base main --head promote-to-prod \
+              --title "Promote dev images to prod" \
+              --body "Run scripts/env.sh prod, merge, then sync saleor-prod in Argo CD."
+          fi
