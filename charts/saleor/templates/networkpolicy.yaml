@@ -1,0 +1,99 @@
+{{- if .Values.networkPolicy.enabled }}
+# Deny all incoming traffic in the namespace. The policies below open each path.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  annotations: { argocd.argoproj.io/sync-wave: "-2" }
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+# api: from Traefik (api and media) and from the storefront.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-api
+  annotations: { argocd.argoproj.io/sync-wave: "-2" }
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: api }
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: traefik }
+      ports: [{ port: 8000 }, { port: 8001 }]
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: saleor-storefront }
+      ports: [{ port: 8000 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dashboard
+  annotations: { argocd.argoproj.io/sync-wave: "-2" }
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: saleor-dashboard }
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: traefik }
+      ports: [{ port: 80 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-storefront
+  annotations: { argocd.argoproj.io/sync-wave: "-2" }
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: saleor-storefront }
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: traefik }
+      ports: [{ port: 3000 }]
+---
+# Postgres: app pods and Jobs only.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-postgres
+  annotations: { argocd.argoproj.io/sync-wave: "-2" }
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: postgres }
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: [api, worker, scheduler, migrate, saleor-populatedb]
+      ports: [{ port: 5432 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-valkey
+  annotations: { argocd.argoproj.io/sync-wave: "-2" }
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: cache }
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: [api, worker, scheduler, migrate]
+      ports: [{ port: 6379 }]
+{{- end }}

@@ -181,3 +181,7 @@ storefront:
   resources:
     requests: { cpu: 50m, memory: 200Mi }
     limits:   { cpu: 500m, memory: 512Mi }
+
+# Default deny ingress. On in prod only.
+networkPolicy:
+  enabled: false

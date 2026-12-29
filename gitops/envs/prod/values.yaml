@@ -29,3 +29,6 @@ ingress:
     api: api.cdp.test
     dashboard: dash.cdp.test
     storefront: shop.cdp.test
+
+networkPolicy:
+  enabled: true
